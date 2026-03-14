@@ -1,0 +1,2499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A2A · MCP Agent Library</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+/* ===== RESET & ROOT ===== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #09090f;
+  --surface: #0f0f1a;
+  --surface2: #16162a;
+  --surface3: #1e1e35;
+  --border: rgba(120, 100, 255, 0.15);
+  --border-bright: rgba(120, 100, 255, 0.4);
+
+  --accent: #7c5cff;
+  --accent2: #00e5ff;
+  --accent3: #ff4f7b;
+  --accent4: #39ff80;
+
+  --text: #e8e6ff;
+  --text2: #9996c0;
+  --text3: #5c597a;
+
+  --a2a-color: #7c5cff;
+  --mcp-color: #00e5ff;
+  --orch-color: #ff4f7b;
+  --worker-color: #7c5cff;
+  --tool-color: #00e5ff;
+
+  --font-display: 'Syne', sans-serif;
+  --font-mono: 'Space Mono', monospace;
+
+  --radius: 8px;
+  --radius-lg: 14px;
+  --shadow: 0 4px 24px rgba(0,0,0,0.4);
+  --glow: 0 0 20px rgba(124, 92, 255, 0.3);
+}
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  font-family: var(--font-display);
+  background: var(--bg);
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.noise {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9999;
+  opacity: 0.025;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+}
+
+/* ===== SCROLLBAR ===== */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: var(--surface); }
+::-webkit-scrollbar-thumb { background: var(--border-bright); border-radius: 2px; }
+
+/* ===== HEADER ===== */
+.header {
+  flex-shrink: 0;
+  background: rgba(9,9,15,0.95);
+  border-bottom: 1px solid var(--border);
+  backdrop-filter: blur(20px);
+  z-index: 100;
+}
+
+.header-inner {
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+  padding: 0 1.5rem;
+  height: 56px;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.logo-icon {
+  font-size: 1.4rem;
+  color: var(--accent);
+  filter: drop-shadow(0 0 8px var(--accent));
+  animation: pulse-icon 3s ease-in-out infinite;
+}
+@keyframes pulse-icon {
+  0%,100% { filter: drop-shadow(0 0 6px var(--accent)); }
+  50% { filter: drop-shadow(0 0 16px var(--accent)); }
+}
+
+.logo-text {
+  font-size: 1.1rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.logo-badge {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  color: #fff;
+  padding: 2px 6px;
+  border-radius: 4px;
+  letter-spacing: 0.1em;
+}
+
+.nav {
+  display: flex;
+  gap: 0.25rem;
+  flex: 1;
+}
+
+.nav-btn {
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  font-weight: 600;
+  background: none;
+  border: none;
+  color: var(--text3);
+  padding: 6px 14px;
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: all 0.2s;
+  letter-spacing: 0.02em;
+}
+
+.nav-btn:hover { color: var(--text2); background: var(--surface2); }
+.nav-btn.active { color: var(--accent); background: rgba(124,92,255,0.12); }
+
+.status-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.status-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--text3);
+}
+.status-dot.active {
+  background: var(--accent4);
+  box-shadow: 0 0 8px var(--accent4);
+  animation: blink 2s ease-in-out infinite;
+}
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+.status-label {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text3);
+  letter-spacing: 0.05em;
+}
+
+/* ===== MAIN ===== */
+.main {
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+}
+
+.view {
+  display: none;
+  height: 100%;
+}
+.view.active { display: flex; flex-direction: column; }
+
+/* ===== PLAYGROUND ===== */
+#view-playground { overflow: hidden; }
+
+.playground-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.6fr 1fr;
+  gap: 1px;
+  height: 100%;
+  background: var(--border);
+}
+
+.panel {
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.2rem 0.8rem;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.panel-header h2 {
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text2);
+}
+
+.panel-badge {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  background: rgba(57,255,128,0.1);
+  color: var(--accent4);
+  border: 1px solid rgba(57,255,128,0.3);
+  padding: 2px 8px;
+  border-radius: 20px;
+  letter-spacing: 0.08em;
+}
+
+/* Network Panel */
+.network-canvas {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+}
+
+#canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.agent-nodes {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.agent-node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: all;
+  cursor: pointer;
+  text-align: center;
+}
+
+.agent-node-inner {
+  width: 52px; height: 52px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+  border: 2px solid;
+  transition: all 0.3s;
+  position: relative;
+}
+
+.agent-node-inner::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 1px solid;
+  opacity: 0;
+  transition: all 0.3s;
+}
+
+.agent-node:hover .agent-node-inner::after { opacity: 0.5; }
+
+.agent-node[data-role="orchestrator"] .agent-node-inner {
+  background: rgba(255,79,123,0.12);
+  border-color: var(--orch-color);
+  box-shadow: 0 0 16px rgba(255,79,123,0.2);
+  color: var(--orch-color);
+}
+.agent-node[data-role="orchestrator"] .agent-node-inner::after { border-color: var(--orch-color); }
+
+.agent-node[data-role="worker"] .agent-node-inner {
+  background: rgba(124,92,255,0.12);
+  border-color: var(--worker-color);
+  box-shadow: 0 0 16px rgba(124,92,255,0.2);
+  color: var(--worker-color);
+}
+.agent-node[data-role="worker"] .agent-node-inner::after { border-color: var(--worker-color); }
+
+.agent-node[data-role="tool"] .agent-node-inner {
+  background: rgba(0,229,255,0.1);
+  border-color: var(--tool-color);
+  box-shadow: 0 0 16px rgba(0,229,255,0.15);
+  color: var(--tool-color);
+  width: 42px; height: 42px;
+  border-radius: 8px;
+  font-size: 1rem;
+}
+
+.agent-node-label {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  color: var(--text3);
+  margin-top: 4px;
+  max-width: 80px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.agent-node.active .agent-node-inner {
+  animation: node-pulse 1s ease-in-out infinite;
+}
+
+@keyframes node-pulse {
+  0%,100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+}
+
+.network-legend {
+  display: flex;
+  gap: 1rem;
+  padding: 0.6rem 1rem;
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.72rem;
+  color: var(--text3);
+  font-family: var(--font-mono);
+}
+
+.dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+}
+.dot--orchestrator { background: var(--orch-color); box-shadow: 0 0 6px var(--orch-color); }
+.dot--worker { background: var(--worker-color); box-shadow: 0 0 6px var(--worker-color); }
+.dot--tool { background: var(--tool-color); border-radius: 2px; box-shadow: 0 0 6px var(--tool-color); }
+
+/* Message Bus */
+.message-log {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0.8rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.log-empty {
+  color: var(--text3);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  text-align: center;
+  margin: auto;
+}
+
+.log-msg {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.6rem 0.8rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  animation: slideIn 0.3s ease;
+}
+@keyframes slideIn { from { opacity:0; transform:translateY(-8px); } to { opacity:1; transform:none; } }
+
+.log-msg:hover { border-color: var(--border-bright); background: var(--surface3); }
+.log-msg.selected { border-color: var(--accent); background: rgba(124,92,255,0.08); }
+
+.log-msg-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.3rem;
+}
+
+.msg-type-badge {
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 4px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.msg-type-badge.a2a {
+  background: rgba(124,92,255,0.2);
+  color: var(--a2a-color);
+  border: 1px solid rgba(124,92,255,0.3);
+}
+.msg-type-badge.mcp {
+  background: rgba(0,229,255,0.15);
+  color: var(--mcp-color);
+  border: 1px solid rgba(0,229,255,0.25);
+}
+
+.msg-route {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--text2);
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.msg-time {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  color: var(--text3);
+  flex-shrink: 0;
+}
+
+.msg-summary {
+  font-size: 0.75rem;
+  color: var(--text3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bus-controls {
+  border-top: 1px solid var(--border);
+  padding: 0.8rem;
+  flex-shrink: 0;
+}
+
+.task-input-row {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 0.6rem;
+}
+
+.task-input {
+  flex: 1;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  padding: 0.5rem 0.8rem;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.task-input:focus { border-color: var(--accent); }
+.task-input::placeholder { color: var(--text3); }
+
+.run-btn {
+  background: linear-gradient(135deg, var(--accent), #5a3de8);
+  border: none;
+  border-radius: var(--radius);
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 0.5rem 1rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.run-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(124,92,255,0.4); }
+.run-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+.run-icon { font-size: 0.7rem; }
+
+.preset-tasks {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.preset-label {
+  font-size: 0.7rem;
+  color: var(--text3);
+  font-family: var(--font-mono);
+  flex-shrink: 0;
+}
+
+.preset-btn {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  color: var(--text2);
+  padding: 3px 10px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.preset-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: rgba(124,92,255,0.08);
+}
+
+/* Inspector */
+.inspector-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 1rem;
+}
+
+.inspector-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  gap: 0.8rem;
+  color: var(--text3);
+}
+
+.inspector-icon { font-size: 2rem; opacity: 0.3; }
+.inspector-empty p { font-size: 0.78rem; text-align: center; font-family: var(--font-mono); }
+
+.inspect-section {
+  margin-bottom: 1.2rem;
+}
+
+.inspect-section-title {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text3);
+  margin-bottom: 0.5rem;
+  padding-bottom: 0.3rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.inspect-json {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--text2);
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.8rem;
+  white-space: pre-wrap;
+  word-break: break-all;
+  line-height: 1.6;
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.json-key { color: var(--accent2); }
+.json-string { color: var(--accent4); }
+.json-number { color: #ff9f5e; }
+.json-bool { color: var(--orch-color); }
+.json-null { color: var(--text3); }
+
+.inspect-field {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+  gap: 1rem;
+}
+.inspect-field:last-child { border-bottom: none; }
+
+.inspect-key {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--text3);
+  flex-shrink: 0;
+}
+
+.inspect-val {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--text2);
+  text-align: right;
+  word-break: break-all;
+}
+
+.inspect-val.highlight { color: var(--accent); }
+
+.metrics-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.metric {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.7rem 0.5rem;
+  border-right: 1px solid var(--border);
+}
+.metric:last-child { border-right: none; }
+
+.metric-value {
+  font-family: var(--font-mono);
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--accent);
+  line-height: 1;
+}
+
+.metric-label {
+  font-size: 0.62rem;
+  color: var(--text3);
+  font-family: var(--font-mono);
+  margin-top: 2px;
+  letter-spacing: 0.04em;
+}
+
+/* Icon Button */
+.icon-btn {
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text3);
+  font-size: 0.8rem;
+  width: 28px; height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.icon-btn:hover { border-color: var(--border-bright); color: var(--text); }
+
+/* ===== AGENTS & TOOLS VIEW ===== */
+#view-agents, #view-tools { overflow-y: auto; padding: 1.5rem; }
+
+.section-header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.section-header h1 {
+  font-size: 1.6rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  flex: 1;
+}
+
+.section-header p {
+  color: var(--text3);
+  font-size: 0.85rem;
+  width: 100%;
+  order: 3;
+  margin-top: -0.8rem;
+}
+
+.primary-btn {
+  background: linear-gradient(135deg, var(--accent), #5a3de8);
+  border: none;
+  border-radius: var(--radius);
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 0.5rem 1.2rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.primary-btn:hover { transform: translateY(-1px); box-shadow: var(--glow); }
+
+.secondary-btn {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text2);
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 0.5rem 1.2rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.secondary-btn:hover { border-color: var(--border-bright); color: var(--text); }
+
+.agents-grid, .tools-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 1rem;
+}
+
+.agent-card, .tool-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 1.2rem;
+  transition: all 0.3s;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+}
+
+.agent-card::before, .tool-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.agent-card:hover, .tool-card:hover {
+  border-color: var(--border-bright);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow);
+}
+
+.agent-card:hover::before, .tool-card:hover::before { opacity: 1; }
+
+.card-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.8rem;
+  margin-bottom: 0.8rem;
+}
+
+.card-icon {
+  font-size: 1.5rem;
+  flex-shrink: 0;
+  width: 44px; height: 44px;
+  background: var(--surface2);
+  border-radius: var(--radius);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+}
+
+.card-title { font-weight: 700; font-size: 0.95rem; margin-bottom: 2px; }
+.card-subtitle { font-family: var(--font-mono); font-size: 0.68rem; color: var(--text3); }
+
+.card-desc { font-size: 0.8rem; color: var(--text2); line-height: 1.5; margin-bottom: 0.8rem; }
+
+.card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.tag {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text2);
+  padding: 2px 8px;
+  border-radius: 20px;
+  letter-spacing: 0.03em;
+}
+
+.tag.role-orchestrator { border-color: rgba(255,79,123,0.4); color: var(--orch-color); background: rgba(255,79,123,0.08); }
+.tag.role-worker { border-color: rgba(124,92,255,0.4); color: var(--worker-color); background: rgba(124,92,255,0.08); }
+.tag.role-specialist { border-color: rgba(0,229,255,0.4); color: var(--mcp-color); background: rgba(0,229,255,0.08); }
+
+.card-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--border);
+}
+
+.card-btn {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text2);
+  padding: 4px 10px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.card-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+.card-status {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--accent4);
+  box-shadow: 0 0 6px var(--accent4);
+}
+
+.tool-card .card-icon { border-color: rgba(0,229,255,0.2); }
+.category-badge {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  background: rgba(0,229,255,0.1);
+  color: var(--mcp-color);
+  border: 1px solid rgba(0,229,255,0.25);
+  padding: 2px 8px;
+  border-radius: 4px;
+  letter-spacing: 0.05em;
+}
+
+/* ===== MODAL ===== */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.7);
+  backdrop-filter: blur(8px);
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+.modal-overlay.open { opacity: 1; pointer-events: all; }
+
+.modal {
+  background: var(--surface);
+  border: 1px solid var(--border-bright);
+  border-radius: var(--radius-lg);
+  width: 480px;
+  max-width: calc(100vw - 2rem);
+  box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  transform: translateY(20px);
+  transition: transform 0.3s;
+}
+.modal-overlay.open .modal { transform: none; }
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.2rem 1.5rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.modal-header h3 { font-weight: 700; font-size: 1rem; }
+
+.modal-body {
+  padding: 1.2rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.modal-body label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  font-size: 0.78rem;
+  color: var(--text2);
+  font-weight: 600;
+  font-family: var(--font-mono);
+}
+
+.modal-body input,
+.modal-body select,
+.modal-body textarea {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 0.85rem;
+  padding: 0.6rem 0.8rem;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.modal-body textarea {
+  resize: vertical;
+  min-height: 80px;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+}
+
+.modal-body input:focus,
+.modal-body select:focus,
+.modal-body textarea:focus { border-color: var(--accent); }
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 1rem 1.5rem;
+  border-top: 1px solid var(--border);
+}
+
+/* ===== PROTOCOL VIEW ===== */
+#view-protocol { overflow-y: auto; padding: 1.5rem; }
+
+.protocol-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+}
+
+.protocol-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 1.5rem;
+}
+
+.protocol-panel h2 {
+  font-size: 1.2rem;
+  font-weight: 800;
+  margin-bottom: 0.5rem;
+}
+
+.proto-desc {
+  font-size: 0.82rem;
+  color: var(--text2);
+  line-height: 1.6;
+  margin-bottom: 1.2rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.proto-messages { display: flex; flex-direction: column; gap: 1rem; }
+
+.proto-msg {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  transition: border-color 0.2s;
+}
+.proto-msg:hover { border-color: var(--border-bright); }
+
+.proto-msg-header {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.6rem 0.8rem;
+  border-bottom: 1px solid var(--border);
+  background: rgba(255,255,255,0.02);
+}
+
+.proto-type {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 4px;
+  letter-spacing: 0.08em;
+}
+.proto-type.a2a { background: rgba(124,92,255,0.2); color: var(--a2a-color); }
+.proto-type.mcp { background: rgba(0,229,255,0.15); color: var(--mcp-color); }
+
+.proto-name {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--text2);
+  font-weight: 700;
+}
+
+.proto-code {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--text2);
+  padding: 0.8rem;
+  white-space: pre;
+  overflow-x: auto;
+  line-height: 1.6;
+}
+
+/* ===== FLOW ANIMATION ===== */
+.flow-particle {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 10;
+}
+
+@media (max-width: 900px) {
+  .playground-grid { grid-template-columns: 1fr; }
+  .protocol-grid { grid-template-columns: 1fr; }
+}
+
+</style>
+</head>
+<body>
+  <div class="noise"></div>
+
+  <!-- HEADER -->
+  <header class="header">
+    <div class="header-inner">
+      <div class="logo">
+        <span class="logo-icon">⬡</span>
+        <span class="logo-text">AgentLib</span>
+        <span class="logo-badge">A2A · MCP</span>
+      </div>
+      <nav class="nav">
+        <button class="nav-btn active" data-view="playground">Playground</button>
+        <button class="nav-btn" data-view="agents">Agents</button>
+        <button class="nav-btn" data-view="tools">MCP Tools</button>
+        <button class="nav-btn" data-view="protocol">Protocol</button>
+      </nav>
+      <div class="status-bar">
+        <span class="status-dot active"></span>
+        <span class="status-label">Runtime Active</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- ====== PLAYGROUND VIEW ====== -->
+    <section class="view active" id="view-playground">
+      <div class="playground-grid">
+
+        <!-- LEFT: Agent Network -->
+        <div class="panel panel--network">
+          <div class="panel-header">
+            <h2>Agent Network</h2>
+            <span class="panel-badge">Live</span>
+          </div>
+          <div class="network-canvas" id="networkCanvas">
+            <canvas id="canvas"></canvas>
+            <div class="agent-nodes" id="agentNodes"></div>
+          </div>
+          <div class="network-legend">
+            <span class="legend-item"><span class="dot dot--orchestrator"></span>Orchestrator</span>
+            <span class="legend-item"><span class="dot dot--worker"></span>Worker</span>
+            <span class="legend-item"><span class="dot dot--tool"></span>MCP Tool</span>
+          </div>
+        </div>
+
+        <!-- CENTER: Message Bus -->
+        <div class="panel panel--bus">
+          <div class="panel-header">
+            <h2>Message Bus</h2>
+            <button class="icon-btn" id="clearBus" title="Clear">✕</button>
+          </div>
+          <div class="message-log" id="messageLog">
+            <div class="log-empty">Start a workflow to see A2A messages</div>
+          </div>
+          <div class="bus-controls">
+            <div class="task-input-row">
+              <input class="task-input" id="taskInput" placeholder="Enter a task for the agent swarm..." />
+              <button class="run-btn" id="runBtn">
+                <span class="run-icon">▶</span> Run
+              </button>
+            </div>
+            <div class="preset-tasks">
+              <span class="preset-label">Presets:</span>
+              <button class="preset-btn" data-task="Research quantum computing advancements and summarize findings">Research</button>
+              <button class="preset-btn" data-task="Analyze market data and generate a competitor report">Analyze</button>
+              <button class="preset-btn" data-task="Write and review a technical blog post about AI agents">Write & Review</button>
+              <button class="preset-btn" data-task="Debug the codebase, run tests, and deploy to staging">DevOps</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT: Inspector -->
+        <div class="panel panel--inspector">
+          <div class="panel-header">
+            <h2>Inspector</h2>
+          </div>
+          <div class="inspector-content" id="inspectorContent">
+            <div class="inspector-empty">
+              <span class="inspector-icon">◈</span>
+              <p>Click a message or agent node to inspect</p>
+            </div>
+          </div>
+          <div class="metrics-strip">
+            <div class="metric">
+              <span class="metric-value" id="metricMessages">0</span>
+              <span class="metric-label">Messages</span>
+            </div>
+            <div class="metric">
+              <span class="metric-value" id="metricAgents">0</span>
+              <span class="metric-label">Agents</span>
+            </div>
+            <div class="metric">
+              <span class="metric-value" id="metricTools">0</span>
+              <span class="metric-label">Tool Calls</span>
+            </div>
+            <div class="metric">
+              <span class="metric-value" id="metricTokens">0</span>
+              <span class="metric-label">Tokens</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ====== AGENTS VIEW ====== -->
+    <section class="view" id="view-agents">
+      <div class="section-header">
+        <h1>Agent Registry</h1>
+        <p>Registered A2A-compatible agents in the library</p>
+        <button class="primary-btn" id="addAgentBtn">+ Register Agent</button>
+      </div>
+      <div class="agents-grid" id="agentsGrid"></div>
+
+      <!-- Add Agent Modal -->
+      <div class="modal-overlay" id="agentModal">
+        <div class="modal">
+          <div class="modal-header">
+            <h3>Register New Agent</h3>
+            <button class="icon-btn modal-close" id="closeAgentModal">✕</button>
+          </div>
+          <div class="modal-body">
+            <label>Agent Name
+              <input type="text" id="newAgentName" placeholder="e.g. DataAnalystAgent" />
+            </label>
+            <label>Role
+              <select id="newAgentRole">
+                <option value="orchestrator">Orchestrator</option>
+                <option value="worker">Worker</option>
+                <option value="specialist">Specialist</option>
+              </select>
+            </label>
+            <label>Description
+              <textarea id="newAgentDesc" placeholder="What does this agent do?"></textarea>
+            </label>
+            <label>Capabilities (comma-separated)
+              <input type="text" id="newAgentCaps" placeholder="e.g. analysis, reporting, web_search" />
+            </label>
+          </div>
+          <div class="modal-footer">
+            <button class="secondary-btn" id="cancelAgentModal">Cancel</button>
+            <button class="primary-btn" id="saveAgent">Register</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====== MCP TOOLS VIEW ====== -->
+    <section class="view" id="view-tools">
+      <div class="section-header">
+        <h1>MCP Tool Registry</h1>
+        <p>Model Context Protocol tools available to agents</p>
+        <button class="primary-btn" id="addToolBtn">+ Add Tool</button>
+      </div>
+      <div class="tools-grid" id="toolsGrid"></div>
+
+      <!-- Add Tool Modal -->
+      <div class="modal-overlay" id="toolModal">
+        <div class="modal">
+          <div class="modal-header">
+            <h3>Register MCP Tool</h3>
+            <button class="icon-btn modal-close" id="closeToolModal">✕</button>
+          </div>
+          <div class="modal-body">
+            <label>Tool Name
+              <input type="text" id="newToolName" placeholder="e.g. web_search" />
+            </label>
+            <label>Category
+              <select id="newToolCategory">
+                <option value="data">Data & Storage</option>
+                <option value="web">Web & APIs</option>
+                <option value="compute">Compute</option>
+                <option value="comms">Communication</option>
+                <option value="devtools">Dev Tools</option>
+              </select>
+            </label>
+            <label>Description
+              <textarea id="newToolDesc" placeholder="What does this tool do?"></textarea>
+            </label>
+            <label>Input Schema (JSON)
+              <textarea id="newToolSchema" placeholder='{"query": "string", "limit": "number"}'></textarea>
+            </label>
+          </div>
+          <div class="modal-footer">
+            <button class="secondary-btn" id="cancelToolModal">Cancel</button>
+            <button class="primary-btn" id="saveTool">Register</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====== PROTOCOL VIEW ====== -->
+    <section class="view" id="view-protocol">
+      <div class="section-header">
+        <h1>Protocol Reference</h1>
+        <p>A2A and MCP message specifications</p>
+      </div>
+      <div class="protocol-grid">
+        <div class="protocol-panel">
+          <h2>A2A Protocol</h2>
+          <p class="proto-desc">Agent-to-Agent (A2A) defines how autonomous agents communicate, delegate tasks, and collaborate across boundaries.</p>
+          <div class="proto-messages">
+            <div class="proto-msg" data-type="task_request">
+              <div class="proto-msg-header">
+                <span class="proto-type a2a">A2A</span>
+                <span class="proto-name">TaskRequest</span>
+              </div>
+              <pre class="proto-code">{
+  "id": "msg_abc123",
+  "type": "task_request",
+  "from": "orchestrator_01",
+  "to": "worker_02",
+  "timestamp": "2026-03-14T10:00:00Z",
+  "payload": {
+    "task_id": "task_xyz",
+    "description": "Analyze Q1 market data",
+    "priority": "high",
+    "context": { "dataset": "q1_2026" },
+    "deadline": "2026-03-14T11:00:00Z"
+  }
+}</pre>
+            </div>
+            <div class="proto-msg" data-type="task_result">
+              <div class="proto-msg-header">
+                <span class="proto-type a2a">A2A</span>
+                <span class="proto-name">TaskResult</span>
+              </div>
+              <pre class="proto-code">{
+  "id": "msg_def456",
+  "type": "task_result",
+  "from": "worker_02",
+  "to": "orchestrator_01",
+  "in_reply_to": "msg_abc123",
+  "timestamp": "2026-03-14T10:45:00Z",
+  "payload": {
+    "task_id": "task_xyz",
+    "status": "completed",
+    "result": { "summary": "...", "confidence": 0.95 },
+    "tool_calls_made": 3,
+    "tokens_used": 1240
+  }
+}</pre>
+            </div>
+            <div class="proto-msg" data-type="agent_handoff">
+              <div class="proto-msg-header">
+                <span class="proto-type a2a">A2A</span>
+                <span class="proto-name">AgentHandoff</span>
+              </div>
+              <pre class="proto-code">{
+  "id": "msg_ghi789",
+  "type": "agent_handoff",
+  "from": "worker_02",
+  "to": "specialist_03",
+  "timestamp": "2026-03-14T10:30:00Z",
+  "payload": {
+    "reason": "requires_domain_expertise",
+    "context_transfer": { "partial_result": "..." },
+    "handoff_instructions": "Continue from step 3"
+  }
+}</pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="protocol-panel">
+          <h2>MCP Protocol</h2>
+          <p class="proto-desc">Model Context Protocol (MCP) standardizes how AI models discover and invoke external tools and data sources.</p>
+          <div class="proto-messages">
+            <div class="proto-msg" data-type="tool_call">
+              <div class="proto-msg-header">
+                <span class="proto-type mcp">MCP</span>
+                <span class="proto-name">ToolCall</span>
+              </div>
+              <pre class="proto-code">{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "web_search",
+    "arguments": {
+      "query": "quantum computing 2026",
+      "limit": 5,
+      "safe_search": true
+    },
+    "meta": {
+      "agent_id": "worker_02",
+      "task_id": "task_xyz"
+    }
+  }
+}</pre>
+            </div>
+            <div class="proto-msg" data-type="tool_result">
+              <div class="proto-msg-header">
+                <span class="proto-type mcp">MCP</span>
+                <span class="proto-name">ToolResult</span>
+              </div>
+              <pre class="proto-code">{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Search results for quantum computing..."
+      }
+    ],
+    "isError": false,
+    "meta": {
+      "latency_ms": 312,
+      "source": "web_search_mcp_v1"
+    }
+  }
+}</pre>
+            </div>
+            <div class="proto-msg" data-type="tool_list">
+              <div class="proto-msg-header">
+                <span class="proto-type mcp">MCP</span>
+                <span class="proto-name">ListTools</span>
+              </div>
+              <pre class="proto-code">{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "method": "tools/list",
+  "result": {
+    "tools": [
+      {
+        "name": "web_search",
+        "description": "Search the web",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "query": { "type": "string" }
+          }
+        }
+      }
+    ]
+  }
+}</pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+// ===== AGENT REGISTRY =====
+
+const AGENT_ICONS = {
+  orchestrator: '🎯',
+  worker: '⚙️',
+  specialist: '🔬',
+};
+
+const defaultAgents = [
+  {
+    id: 'orch_01',
+    name: 'OrchestratorAgent',
+    role: 'orchestrator',
+    description: 'Top-level task planner. Decomposes complex goals into subtasks, assigns workers, monitors progress, and aggregates results using A2A TaskRequest messages.',
+    capabilities: ['task_planning', 'agent_coordination', 'result_aggregation', 'error_recovery'],
+    icon: '🎯',
+    active: true,
+  },
+  {
+    id: 'worker_01',
+    name: 'ResearchAgent',
+    role: 'worker',
+    description: 'Specialized in information gathering via MCP web_search and fetch tools. Structures findings into structured reports for the orchestrator.',
+    capabilities: ['web_search', 'content_extraction', 'summarization', 'citation'],
+    icon: '🔍',
+    active: true,
+  },
+  {
+    id: 'worker_02',
+    name: 'AnalysisAgent',
+    role: 'worker',
+    description: 'Performs quantitative and qualitative analysis. Uses MCP compute tools to run statistical models and interpret data patterns.',
+    capabilities: ['data_analysis', 'statistical_modeling', 'visualization', 'pattern_recognition'],
+    icon: '📊',
+    active: true,
+  },
+  {
+    id: 'worker_03',
+    name: 'WriterAgent',
+    role: 'worker',
+    description: 'Generates long-form content, technical documentation, and structured reports. Collaborates via A2A handoffs with ReviewAgent.',
+    capabilities: ['content_generation', 'technical_writing', 'formatting', 'editing'],
+    icon: '✍️',
+    active: true,
+  },
+  {
+    id: 'spec_01',
+    name: 'ReviewAgent',
+    role: 'specialist',
+    description: 'Quality assurance specialist. Receives handoffs from WriterAgent and AnalysisAgent, validates outputs, scores quality, and returns review results.',
+    capabilities: ['quality_review', 'fact_checking', 'scoring', 'feedback'],
+    icon: '✅',
+    active: false,
+  },
+  {
+    id: 'spec_02',
+    name: 'CodeAgent',
+    role: 'specialist',
+    description: 'Writes, tests, and debugs code. Uses MCP devtools (shell, filesystem) and integrates with CI/CD pipelines via tool calls.',
+    capabilities: ['code_generation', 'testing', 'debugging', 'deployment'],
+    icon: '💻',
+    active: false,
+  },
+];
+
+let agents = [...defaultAgents];
+
+function renderAgentsGrid() {
+  const grid = document.getElementById('agentsGrid');
+  grid.innerHTML = '';
+  agents.forEach(agent => {
+    const card = document.createElement('div');
+    card.className = 'agent-card';
+    card.dataset.id = agent.id;
+    card.innerHTML = `
+      <div class="card-status" style="background:${agent.active ? 'var(--accent4)' : 'var(--text3)'}; box-shadow: 0 0 ${agent.active ? '6px var(--accent4)' : 'none'};"></div>
+      <div class="card-header">
+        <div class="card-icon">${agent.icon}</div>
+        <div>
+          <div class="card-title">${agent.name}</div>
+          <div class="card-subtitle">${agent.id}</div>
+        </div>
+      </div>
+      <p class="card-desc">${agent.description}</p>
+      <div class="card-tags">
+        <span class="tag role-${agent.role}">${agent.role}</span>
+        ${agent.capabilities.slice(0,3).map(c => `<span class="tag">${c}</span>`).join('')}
+        ${agent.capabilities.length > 3 ? `<span class="tag">+${agent.capabilities.length - 3}</span>` : ''}
+      </div>
+      <div class="card-actions">
+        <button class="card-btn" onclick="toggleAgent('${agent.id}')">${agent.active ? 'Deactivate' : 'Activate'}</button>
+        <button class="card-btn" onclick="inspectAgent('${agent.id}')">Inspect</button>
+        <button class="card-btn" onclick="removeAgent('${agent.id}')">Remove</button>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+function toggleAgent(id) {
+  const agent = agents.find(a => a.id === id);
+  if (agent) {
+    agent.active = !agent.active;
+    renderAgentsGrid();
+    renderNetworkNodes();
+  }
+}
+
+function removeAgent(id) {
+  agents = agents.filter(a => a.id !== id);
+  renderAgentsGrid();
+  renderNetworkNodes();
+}
+
+function inspectAgent(id) {
+  const agent = agents.find(a => a.id === id);
+  if (!agent) return;
+  showInspector({
+    type: 'agent',
+    data: agent,
+  });
+  switchView('playground');
+}
+
+function getActiveAgents() {
+  return agents.filter(a => a.active);
+}
+
+// Modal logic
+document.getElementById('addAgentBtn')?.addEventListener('click', () => {
+  document.getElementById('agentModal').classList.add('open');
+});
+document.getElementById('cancelAgentModal')?.addEventListener('click', () => {
+  document.getElementById('agentModal').classList.remove('open');
+});
+document.getElementById('closeAgentModal')?.addEventListener('click', () => {
+  document.getElementById('agentModal').classList.remove('open');
+});
+
+document.getElementById('saveAgent')?.addEventListener('click', () => {
+  const name = document.getElementById('newAgentName').value.trim();
+  const role = document.getElementById('newAgentRole').value;
+  const desc = document.getElementById('newAgentDesc').value.trim();
+  const caps = document.getElementById('newAgentCaps').value.split(',').map(s => s.trim()).filter(Boolean);
+
+  if (!name) return;
+
+  const newAgent = {
+    id: `agent_${Date.now()}`,
+    name: name || 'NewAgent',
+    role,
+    description: desc || 'No description provided.',
+    capabilities: caps.length ? caps : ['general'],
+    icon: AGENT_ICONS[role] || '🤖',
+    active: true,
+  };
+
+  agents.push(newAgent);
+  renderAgentsGrid();
+  renderNetworkNodes();
+  document.getElementById('agentModal').classList.remove('open');
+
+  // reset
+  document.getElementById('newAgentName').value = '';
+  document.getElementById('newAgentDesc').value = '';
+  document.getElementById('newAgentCaps').value = '';
+});
+
+</script>
+  <script>
+// ===== MCP TOOL REGISTRY =====
+
+const CATEGORY_ICONS = {
+  data: '🗄️',
+  web: '🌐',
+  compute: '⚡',
+  comms: '📨',
+  devtools: '🛠️',
+};
+
+const defaultTools = [
+  {
+    id: 'tool_web_search',
+    name: 'web_search',
+    category: 'web',
+    description: 'Full-text web search returning ranked results. Supports filters for recency, domain, language. Used by ResearchAgent for information gathering.',
+    schema: { query: 'string', limit: 'number', filters: 'object' },
+    callCount: 0,
+    icon: '🔎',
+  },
+  {
+    id: 'tool_web_fetch',
+    name: 'web_fetch',
+    category: 'web',
+    description: 'Retrieves full HTML or text content from a URL. Handles JavaScript-rendered pages, PDFs, and extracts structured data.',
+    schema: { url: 'string', format: 'string', extract_selectors: 'array' },
+    callCount: 0,
+    icon: '📥',
+  },
+  {
+    id: 'tool_code_exec',
+    name: 'code_execute',
+    category: 'compute',
+    description: 'Runs Python code in a sandboxed environment. Returns stdout, stderr, and execution metadata. Used by AnalysisAgent for data processing.',
+    schema: { code: 'string', language: 'string', timeout_ms: 'number' },
+    callCount: 0,
+    icon: '▶️',
+  },
+  {
+    id: 'tool_file_read',
+    name: 'file_read',
+    category: 'data',
+    description: 'Reads files from the shared workspace. Supports text, JSON, CSV, and binary formats with encoding detection.',
+    schema: { path: 'string', encoding: 'string', range: 'object' },
+    callCount: 0,
+    icon: '📂',
+  },
+  {
+    id: 'tool_file_write',
+    name: 'file_write',
+    category: 'data',
+    description: 'Writes or appends content to files in the shared workspace. Creates parent directories automatically.',
+    schema: { path: 'string', content: 'string', mode: 'string' },
+    callCount: 0,
+    icon: '💾',
+  },
+  {
+    id: 'tool_vector_search',
+    name: 'vector_search',
+    category: 'data',
+    description: 'Semantic similarity search over embedded knowledge bases. Returns top-K documents ranked by cosine similarity with optional metadata filters.',
+    schema: { query: 'string', k: 'number', namespace: 'string', threshold: 'number' },
+    callCount: 0,
+    icon: '🧠',
+  },
+  {
+    id: 'tool_send_email',
+    name: 'send_email',
+    category: 'comms',
+    description: 'Sends emails via SMTP or API. Supports HTML content, attachments, and scheduling. Used for human-in-the-loop notifications.',
+    schema: { to: 'string', subject: 'string', body: 'string', attachments: 'array' },
+    callCount: 0,
+    icon: '✉️',
+  },
+  {
+    id: 'tool_shell',
+    name: 'shell_exec',
+    category: 'devtools',
+    description: 'Executes shell commands in a containerized environment. Used by CodeAgent for build, test, and deploy operations.',
+    schema: { command: 'string', cwd: 'string', env: 'object', timeout_ms: 'number' },
+    callCount: 0,
+    icon: '🖥️',
+  },
+];
+
+let mcpTools = [...defaultTools];
+
+function renderToolsGrid() {
+  const grid = document.getElementById('toolsGrid');
+  grid.innerHTML = '';
+  mcpTools.forEach(tool => {
+    const card = document.createElement('div');
+    card.className = 'tool-card';
+    card.dataset.id = tool.id;
+    const schemaStr = JSON.stringify(tool.schema, null, 2);
+    card.innerHTML = `
+      <div class="card-header">
+        <div class="card-icon">${tool.icon}</div>
+        <div style="flex:1">
+          <div class="card-title">${tool.name}</div>
+          <div class="card-subtitle" style="display:flex;gap:0.4rem;margin-top:3px">
+            <span class="category-badge">${CATEGORY_ICONS[tool.category] || ''} ${tool.category}</span>
+            <span style="font-family:var(--font-mono);font-size:0.62rem;color:var(--text3)">${tool.callCount} calls</span>
+          </div>
+        </div>
+      </div>
+      <p class="card-desc">${tool.description}</p>
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:0.6rem;margin-top:0.5rem">
+        <div style="font-family:var(--font-mono);font-size:0.6rem;color:var(--text3);margin-bottom:0.3rem;letter-spacing:0.06em">INPUT SCHEMA</div>
+        <pre style="font-family:var(--font-mono);font-size:0.65rem;color:var(--text2);white-space:pre-wrap">${schemaStr}</pre>
+      </div>
+      <div class="card-actions">
+        <button class="card-btn" onclick="testTool('${tool.id}')">Test Call</button>
+        <button class="card-btn" onclick="removeTool('${tool.id}')">Remove</button>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+function testTool(id) {
+  const tool = mcpTools.find(t => t.id === id);
+  if (!tool) return;
+  tool.callCount++;
+  renderToolsGrid();
+  showInspector({
+    type: 'tool_test',
+    data: tool,
+  });
+  switchView('playground');
+}
+
+function removeTool(id) {
+  mcpTools = mcpTools.filter(t => t.id !== id);
+  renderToolsGrid();
+}
+
+function getRandomTool() {
+  return mcpTools[Math.floor(Math.random() * mcpTools.length)];
+}
+
+function incrementToolCall(toolName) {
+  const tool = mcpTools.find(t => t.name === toolName);
+  if (tool) tool.callCount++;
+}
+
+// Modal logic
+document.getElementById('addToolBtn')?.addEventListener('click', () => {
+  document.getElementById('toolModal').classList.add('open');
+});
+document.getElementById('cancelToolModal')?.addEventListener('click', () => {
+  document.getElementById('toolModal').classList.remove('open');
+});
+document.getElementById('closeToolModal')?.addEventListener('click', () => {
+  document.getElementById('toolModal').classList.remove('open');
+});
+
+document.getElementById('saveTool')?.addEventListener('click', () => {
+  const name = document.getElementById('newToolName').value.trim();
+  const category = document.getElementById('newToolCategory').value;
+  const desc = document.getElementById('newToolDesc').value.trim();
+  let schema = {};
+  try { schema = JSON.parse(document.getElementById('newToolSchema').value || '{}'); } catch(e) {}
+
+  if (!name) return;
+
+  const newTool = {
+    id: `tool_${Date.now()}`,
+    name,
+    category,
+    description: desc || 'No description.',
+    schema,
+    callCount: 0,
+    icon: CATEGORY_ICONS[category] || '🔧',
+  };
+
+  mcpTools.push(newTool);
+  renderToolsGrid();
+  document.getElementById('toolModal').classList.remove('open');
+
+  document.getElementById('newToolName').value = '';
+  document.getElementById('newToolDesc').value = '';
+  document.getElementById('newToolSchema').value = '';
+});
+
+</script>
+  <script>
+// ===== PROTOCOL SIMULATION ENGINE =====
+
+let msgCounter = 0;
+let toolCallCounter = 0;
+let totalTokens = 0;
+
+function generateMsgId() {
+  return `msg_${(++msgCounter).toString().padStart(4, '0')}`;
+}
+
+function formatTime(date) {
+  return date.toISOString().substring(11, 19);
+}
+
+function buildA2ATaskRequest(from, to, taskId, description, context = {}) {
+  return {
+    id: generateMsgId(),
+    type: 'task_request',
+    protocol: 'A2A',
+    from,
+    to,
+    timestamp: new Date().toISOString(),
+    payload: {
+      task_id: taskId,
+      description,
+      priority: 'high',
+      context,
+      deadline: new Date(Date.now() + 3600000).toISOString(),
+    },
+  };
+}
+
+function buildA2ATaskResult(from, to, inReplyTo, taskId, status, result) {
+  const tokens = Math.floor(Math.random() * 800) + 200;
+  totalTokens += tokens;
+  return {
+    id: generateMsgId(),
+    type: 'task_result',
+    protocol: 'A2A',
+    from,
+    to,
+    in_reply_to: inReplyTo,
+    timestamp: new Date().toISOString(),
+    payload: {
+      task_id: taskId,
+      status,
+      result,
+      tool_calls_made: Math.floor(Math.random() * 4) + 1,
+      tokens_used: tokens,
+    },
+  };
+}
+
+function buildA2AHandoff(from, to, reason, context) {
+  return {
+    id: generateMsgId(),
+    type: 'agent_handoff',
+    protocol: 'A2A',
+    from,
+    to,
+    timestamp: new Date().toISOString(),
+    payload: {
+      reason,
+      context_transfer: context,
+      handoff_instructions: 'Continue from previous checkpoint.',
+    },
+  };
+}
+
+function buildMCPToolCall(agentId, taskId, toolName, args) {
+  toolCallCounter++;
+  return {
+    id: generateMsgId(),
+    type: 'tool_call',
+    protocol: 'MCP',
+    from: agentId,
+    to: `mcp:${toolName}`,
+    timestamp: new Date().toISOString(),
+    jsonrpc: '2.0',
+    rpc_id: toolCallCounter,
+    method: 'tools/call',
+    params: {
+      name: toolName,
+      arguments: args,
+      meta: { agent_id: agentId, task_id: taskId },
+    },
+  };
+}
+
+function buildMCPToolResult(toolName, rpcId, agentId, success, content) {
+  return {
+    id: generateMsgId(),
+    type: 'tool_result',
+    protocol: 'MCP',
+    from: `mcp:${toolName}`,
+    to: agentId,
+    timestamp: new Date().toISOString(),
+    jsonrpc: '2.0',
+    rpc_id: rpcId,
+    result: {
+      content: [{ type: 'text', text: content }],
+      isError: !success,
+      meta: { latency_ms: Math.floor(Math.random() * 400) + 100, source: `${toolName}_mcp_v1` },
+    },
+  };
+}
+
+// Scenario workflows
+async function runWorkflow(task, emit) {
+  const activeAgentList = getActiveAgents();
+  if (activeAgentList.length < 2) {
+    emit(null, '⚠️ Activate at least 2 agents to run a workflow.');
+    return;
+  }
+
+  const orchestrator = activeAgentList.find(a => a.role === 'orchestrator') || activeAgentList[0];
+  const workers = activeAgentList.filter(a => a.id !== orchestrator.id);
+  const taskId = `task_${Date.now()}`;
+
+  const delay = ms => new Promise(r => setTimeout(r, ms));
+
+  // Step 1: Orchestrator plans
+  await delay(300);
+  const planMsg = {
+    id: generateMsgId(),
+    type: 'task_plan',
+    protocol: 'A2A',
+    from: orchestrator.id,
+    to: 'broadcast',
+    timestamp: new Date().toISOString(),
+    payload: {
+      task_id: taskId,
+      original_request: task,
+      plan: `Decomposing task into ${Math.min(workers.length, 3)} subtasks.`,
+      assigned_workers: workers.slice(0, 3).map(w => w.id),
+    },
+  };
+  emit(planMsg);
+  await delay(400);
+
+  // Step 2: Assign subtasks to workers
+  const subtasks = generateSubtasks(task, workers);
+  for (let i = 0; i < Math.min(workers.length, 3); i++) {
+    const worker = workers[i];
+    const sub = subtasks[i];
+    await delay(200 + i * 100);
+
+    const req = buildA2ATaskRequest(orchestrator.id, worker.id, `${taskId}_sub${i+1}`, sub.description, { parent_task: taskId, index: i });
+    emit(req);
+    await delay(150);
+
+    // Worker calls MCP tools
+    const toolsToUse = sub.tools || [];
+    for (const toolName of toolsToUse) {
+      await delay(250);
+      const toolCall = buildMCPToolCall(worker.id, taskId, toolName, sub.toolArgs[toolName] || {});
+      emit(toolCall);
+      incrementToolCall(toolName);
+      await delay(300);
+      const toolResult = buildMCPToolResult(toolName, toolCall.rpc_id, worker.id, true, sub.toolResults[toolName] || 'Result data returned.');
+      emit(toolResult);
+    }
+
+    // Possible handoff
+    if (sub.handoffTo && workers.find(w => w.id === sub.handoffTo)) {
+      await delay(200);
+      const handoff = buildA2AHandoff(worker.id, sub.handoffTo, sub.handoffReason || 'requires_review', { partial: sub.description });
+      emit(handoff);
+      await delay(300);
+    }
+
+    // Worker responds
+    await delay(400);
+    const result = buildA2ATaskResult(worker.id, orchestrator.id, req.id, req.payload.task_id, 'completed', {
+      summary: sub.result,
+      confidence: (0.8 + Math.random() * 0.2).toFixed(2),
+    });
+    emit(result);
+    await delay(100);
+  }
+
+  // Step 3: Orchestrator aggregates
+  await delay(500);
+  const aggregateMsg = {
+    id: generateMsgId(),
+    type: 'aggregate_result',
+    protocol: 'A2A',
+    from: orchestrator.id,
+    to: 'user',
+    timestamp: new Date().toISOString(),
+    payload: {
+      task_id: taskId,
+      status: 'completed',
+      summary: `Task completed. Aggregated results from ${Math.min(workers.length, 3)} agents.`,
+      total_messages: msgCounter,
+      total_tool_calls: toolCallCounter,
+      total_tokens: totalTokens,
+    },
+  };
+  emit(aggregateMsg);
+}
+
+function generateSubtasks(task, workers) {
+  const taskLower = task.toLowerCase();
+
+  if (taskLower.includes('research') || taskLower.includes('quantum')) {
+    return [
+      {
+        description: 'Search and gather relevant web sources',
+        tools: ['web_search', 'web_fetch'],
+        toolArgs: { web_search: { query: task, limit: 5 }, web_fetch: { url: 'https://example.com', format: 'text' } },
+        toolResults: { web_search: 'Found 5 relevant articles about the topic.', web_fetch: 'Extracted full article text (1200 words).' },
+        result: 'Gathered 12 high-quality sources with key insights.',
+      },
+      {
+        description: 'Analyze and synthesize gathered information',
+        tools: ['vector_search', 'code_execute'],
+        toolArgs: { vector_search: { query: task, k: 10 }, code_execute: { code: 'import pandas as pd; ...', language: 'python' } },
+        toolResults: { vector_search: 'Top-10 semantically similar documents retrieved.', code_execute: 'Analysis complete. Output: 3 key themes identified.' },
+        handoffTo: workers[2]?.id,
+        handoffReason: 'requires_quality_review',
+        result: 'Analysis complete: 3 major themes, 7 key findings identified.',
+      },
+      {
+        description: 'Write and format final summary report',
+        tools: ['file_write'],
+        toolArgs: { file_write: { path: '/workspace/report.md', mode: 'write' } },
+        toolResults: { file_write: 'Report written successfully: 2400 words, 5 sections.' },
+        result: 'Executive summary written with citations and visualizations.',
+      },
+    ];
+  }
+
+  if (taskLower.includes('analyz') || taskLower.includes('market') || taskLower.includes('data')) {
+    return [
+      {
+        description: 'Retrieve and validate dataset',
+        tools: ['file_read', 'vector_search'],
+        toolArgs: { file_read: { path: '/data/market_q1.csv', encoding: 'utf-8' }, vector_search: { query: 'market trends', k: 5 } },
+        toolResults: { file_read: 'Dataset loaded: 8,420 rows, 24 columns.', vector_search: 'Retrieved historical benchmarks.' },
+        result: 'Dataset validated. 8,420 records, 3 anomalies flagged.',
+      },
+      {
+        description: 'Run statistical analysis and modeling',
+        tools: ['code_execute'],
+        toolArgs: { code_execute: { code: 'import scipy.stats as stats; ...', language: 'python', timeout_ms: 30000 } },
+        toolResults: { code_execute: 'Model fit: R²=0.91, RMSE=0.034. Trend: +12.4% QoQ.' },
+        result: 'Analysis: +12.4% QoQ growth, 3 competitor segments identified.',
+      },
+      {
+        description: 'Generate competitor report document',
+        tools: ['file_write', 'send_email'],
+        toolArgs: { file_write: { path: '/output/competitor_report.pdf' }, send_email: { to: 'team@example.com', subject: 'Q1 Report' } },
+        toolResults: { file_write: 'Report saved as PDF (18 pages).', send_email: 'Email delivered to 4 recipients.' },
+        result: 'Report distributed. 4 strategic recommendations provided.',
+      },
+    ];
+  }
+
+  if (taskLower.includes('write') || taskLower.includes('blog') || taskLower.includes('review')) {
+    return [
+      {
+        description: 'Research topic and gather reference material',
+        tools: ['web_search', 'vector_search'],
+        toolArgs: { web_search: { query: task, limit: 8 }, vector_search: { query: task, k: 6 } },
+        toolResults: { web_search: 'Found 8 authoritative sources.', vector_search: 'Retrieved 6 relevant internal documents.' },
+        result: 'Research complete. Outline drafted with 6 sections.',
+      },
+      {
+        description: 'Write full blog post draft',
+        tools: ['file_write'],
+        toolArgs: { file_write: { path: '/workspace/blog_draft.md', mode: 'write' } },
+        toolResults: { file_write: 'Draft saved: 1,800 words, structured with H2/H3 headings.' },
+        handoffTo: workers[2]?.id,
+        handoffReason: 'requires_editorial_review',
+        result: '1,800-word draft created with code examples and diagrams.',
+      },
+      {
+        description: 'Editorial review and final publication',
+        tools: ['file_read', 'file_write'],
+        toolArgs: { file_read: { path: '/workspace/blog_draft.md' }, file_write: { path: '/output/final_post.md' } },
+        toolResults: { file_read: 'Draft loaded for review.', file_write: 'Final version saved after 14 edits.' },
+        result: 'Post approved. 14 improvements made, readability score: A.',
+      },
+    ];
+  }
+
+  if (taskLower.includes('debug') || taskLower.includes('code') || taskLower.includes('deploy') || taskLower.includes('devops')) {
+    return [
+      {
+        description: 'Analyze codebase for issues',
+        tools: ['file_read', 'shell_exec'],
+        toolArgs: { file_read: { path: '/src/', encoding: 'utf-8' }, shell_exec: { command: 'npm run lint', cwd: '/src' } },
+        toolResults: { file_read: '42 files analyzed.', shell_exec: '3 lint errors, 7 warnings found.' },
+        result: '3 bugs identified: 2 null-ref errors, 1 async race condition.',
+      },
+      {
+        description: 'Apply fixes and run test suite',
+        tools: ['shell_exec', 'code_execute'],
+        toolArgs: { shell_exec: { command: 'npm test', cwd: '/src' }, code_execute: { code: 'run_coverage_report()', language: 'python' } },
+        toolResults: { shell_exec: '247 tests: 244 passed, 3 fixed. Coverage: 89%', code_execute: 'Coverage report generated.' },
+        handoffTo: workers[2]?.id,
+        handoffReason: 'requires_deployment_approval',
+        result: 'All tests passing. Coverage improved from 82% to 89%.',
+      },
+      {
+        description: 'Deploy to staging environment',
+        tools: ['shell_exec', 'send_email'],
+        toolArgs: { shell_exec: { command: 'kubectl apply -f staging.yaml' }, send_email: { to: 'ops@example.com', subject: 'Staging Deploy' } },
+        toolResults: { shell_exec: 'Deployment succeeded. 3 pods running.', send_email: 'Notification sent to ops team.' },
+        result: 'Deployed to staging. Health checks passing. Ops notified.',
+      },
+    ];
+  }
+
+  // Generic fallback
+  return workers.slice(0, 3).map((w, i) => ({
+    description: `Subtask ${i+1}: Process component of "${task}"`,
+    tools: [getRandomTool().name],
+    toolArgs: { [getRandomTool().name]: { input: task } },
+    toolResults: { [getRandomTool().name]: `Subtask ${i+1} result data returned.` },
+    result: `Subtask ${i+1} completed successfully with high confidence.`,
+  }));
+}
+
+</script>
+  <script>
+// ===== NETWORK CANVAS =====
+
+let networkPositions = {};
+let animationParticles = [];
+let animFrame;
+
+function getNetworkCanvas() {
+  return document.getElementById('canvas');
+}
+
+function renderNetworkNodes() {
+  const container = document.getElementById('agentNodes');
+  const canvasWrap = document.getElementById('networkCanvas');
+  if (!container || !canvasWrap) return;
+
+  const W = canvasWrap.offsetWidth;
+  const H = canvasWrap.offsetHeight;
+
+  container.innerHTML = '';
+  networkPositions = {};
+
+  const activeAgentList = getActiveAgents();
+  const toolNodes = mcpTools.slice(0, 4);
+
+  // Position agents in a circle
+  const cx = W / 2, cy = H / 2;
+  const r = Math.min(W, H) * 0.3;
+  const orchestrator = activeAgentList.find(a => a.role === 'orchestrator');
+  const workers = activeAgentList.filter(a => a.role !== 'orchestrator');
+
+  // Place orchestrator in center
+  if (orchestrator) {
+    const x = cx, y = cy - 20;
+    networkPositions[orchestrator.id] = { x, y, role: 'orchestrator' };
+    const node = createNodeEl(orchestrator, x, y);
+    container.appendChild(node);
+  }
+
+  // Place workers in an arc
+  workers.forEach((agent, i) => {
+    const angle = (Math.PI / (workers.length + 1)) * (i + 1) + Math.PI * 0.8;
+    const x = cx + r * Math.cos(angle);
+    const y = cy + r * Math.sin(angle) + 20;
+    networkPositions[agent.id] = { x, y, role: agent.role };
+    const node = createNodeEl(agent, x, y);
+    container.appendChild(node);
+  });
+
+  // Place tool nodes in a row at top
+  toolNodes.forEach((tool, i) => {
+    const spacing = W / (toolNodes.length + 1);
+    const x = spacing * (i + 1);
+    const y = 50;
+    networkPositions[`mcp:${tool.name}`] = { x, y, role: 'tool' };
+    const node = createToolNodeEl(tool, x, y);
+    container.appendChild(node);
+  });
+
+  drawConnections();
+}
+
+function createNodeEl(agent, x, y) {
+  const div = document.createElement('div');
+  div.className = 'agent-node';
+  div.dataset.id = agent.id;
+  div.dataset.role = agent.role;
+  div.style.left = x + 'px';
+  div.style.top = y + 'px';
+  div.innerHTML = `
+    <div class="agent-node-inner">${agent.icon}</div>
+    <div class="agent-node-label">${agent.name.replace('Agent','')}</div>
+  `;
+  div.addEventListener('click', () => {
+    inspectAgent(agent.id);
+  });
+  return div;
+}
+
+function createToolNodeEl(tool, x, y) {
+  const div = document.createElement('div');
+  div.className = 'agent-node';
+  div.dataset.id = `mcp:${tool.name}`;
+  div.dataset.role = 'tool';
+  div.style.left = x + 'px';
+  div.style.top = y + 'px';
+  div.innerHTML = `
+    <div class="agent-node-inner">${tool.icon}</div>
+    <div class="agent-node-label">${tool.name}</div>
+  `;
+  return div;
+}
+
+function drawConnections() {
+  const canvas = getNetworkCanvas();
+  const wrap = document.getElementById('networkCanvas');
+  if (!canvas || !wrap) return;
+
+  const W = wrap.offsetWidth;
+  const H = wrap.offsetHeight;
+  canvas.width = W;
+  canvas.height = H;
+
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, W, H);
+
+  const positions = Object.entries(networkPositions);
+  const orchestratorPos = positions.find(([id, _]) => networkPositions[id]?.role === 'orchestrator');
+
+  if (!orchestratorPos) return;
+  const [orchId, orchPos] = orchestratorPos;
+
+  // Draw orch → worker connections
+  positions.forEach(([id, pos]) => {
+    if (id === orchId) return;
+    if (pos.role === 'tool') {
+      // tool connections are thinner
+      drawLine(ctx, orchPos.x, orchPos.y, pos.x, pos.y, 'rgba(0,229,255,0.08)', 1);
+    } else {
+      drawLine(ctx, orchPos.x, orchPos.y, pos.x, pos.y, 'rgba(124,92,255,0.2)', 1.5);
+    }
+  });
+
+  // Agents to tools (a few connections)
+  const workerPositions = positions.filter(([id, p]) => p.role === 'worker');
+  const toolPositions = positions.filter(([id, p]) => p.role === 'tool');
+  workerPositions.forEach(([wId, wPos], wi) => {
+    if (toolPositions[wi % toolPositions.length]) {
+      const [tId, tPos] = toolPositions[wi % toolPositions.length];
+      drawLine(ctx, wPos.x, wPos.y, tPos.x, tPos.y, 'rgba(0,229,255,0.12)', 1);
+    }
+  });
+}
+
+function drawLine(ctx, x1, y1, x2, y2, color, width) {
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.setLineDash([4, 6]);
+  ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+function animateMessage(fromId, toId, color) {
+  const from = networkPositions[fromId];
+  const to = networkPositions[toId];
+  if (!from || !to) return;
+
+  const canvas = document.getElementById('networkCanvas');
+  const particle = document.createElement('div');
+  particle.className = 'flow-particle';
+  particle.style.background = color;
+  particle.style.boxShadow = `0 0 8px ${color}`;
+  canvas.appendChild(particle);
+
+  const duration = 600;
+  const start = Date.now();
+
+  function step() {
+    const elapsed = Date.now() - start;
+    const t = Math.min(elapsed / duration, 1);
+    const x = from.x + (to.x - from.x) * t;
+    const y = from.y + (to.y - from.y) * t;
+    particle.style.left = (x - 3) + 'px';
+    particle.style.top = (y - 3) + 'px';
+    particle.style.opacity = t < 0.1 ? t * 10 : t > 0.85 ? (1 - t) / 0.15 : '1';
+
+    if (t < 1) {
+      requestAnimationFrame(step);
+    } else {
+      particle.remove();
+    }
+  }
+
+  requestAnimationFrame(step);
+
+  // Pulse the destination node
+  setTimeout(() => {
+    const destNode = document.querySelector(`.agent-node[data-id="${toId}"]`);
+    if (destNode) {
+      destNode.classList.add('active');
+      setTimeout(() => destNode.classList.remove('active'), 800);
+    }
+  }, duration);
+}
+
+window.addEventListener('resize', () => {
+  renderNetworkNodes();
+});
+
+</script>
+  <script>
+// ===== MAIN APP =====
+
+let selectedMsgId = null;
+let isRunning = false;
+
+// ---- View Switching ----
+function switchView(name) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  const view = document.getElementById(`view-${name}`);
+  const btn = document.querySelector(`.nav-btn[data-view="${name}"]`);
+  if (view) view.classList.add('active');
+  if (btn) btn.classList.add('active');
+
+  if (name === 'playground') {
+    setTimeout(() => renderNetworkNodes(), 50);
+  }
+}
+
+document.querySelectorAll('.nav-btn').forEach(btn => {
+  btn.addEventListener('click', () => switchView(btn.dataset.view));
+});
+
+// ---- Message Log ----
+const loggedMessages = [];
+
+function addLogMessage(msg) {
+  if (!msg) return;
+  loggedMessages.push(msg);
+
+  const log = document.getElementById('messageLog');
+  const empty = log.querySelector('.log-empty');
+  if (empty) empty.remove();
+
+  const isA2A = msg.protocol === 'A2A';
+  const color = isA2A ? 'var(--a2a-color)' : 'var(--mcp-color)';
+
+  const el = document.createElement('div');
+  el.className = 'log-msg';
+  el.dataset.msgId = msg.id;
+
+  const route = msg.to === 'broadcast'
+    ? `${msg.from} → all`
+    : `${msg.from} → ${msg.to}`;
+
+  const typeLabel = msg.type.replace(/_/g, ' ');
+  const time = new Date(msg.timestamp).toISOString().substring(11, 19);
+
+  el.innerHTML = `
+    <div class="log-msg-header">
+      <span class="msg-type-badge ${isA2A ? 'a2a' : 'mcp'}">${msg.protocol}</span>
+      <span class="msg-route">${typeLabel} · ${route}</span>
+      <span class="msg-time">${time}</span>
+    </div>
+    <div class="msg-summary">${getSummary(msg)}</div>
+  `;
+
+  el.addEventListener('click', () => {
+    document.querySelectorAll('.log-msg').forEach(m => m.classList.remove('selected'));
+    el.classList.add('selected');
+    selectedMsgId = msg.id;
+    showInspector({ type: 'message', data: msg });
+  });
+
+  log.appendChild(el);
+  log.scrollTop = log.scrollHeight;
+
+  // Update metrics
+  updateMetrics();
+
+  // Animate on network
+  if (msg.from && msg.to && msg.to !== 'broadcast' && msg.to !== 'user') {
+    const particleColor = isA2A ? '#7c5cff' : '#00e5ff';
+    animateMessage(msg.from, msg.to, particleColor);
+  }
+}
+
+function getSummary(msg) {
+  const p = msg.payload || msg.params || msg.result || {};
+  if (msg.type === 'task_request') return p.description || '';
+  if (msg.type === 'task_result') return `Status: ${p.status} · ${p.tokens_used || 0} tokens`;
+  if (msg.type === 'agent_handoff') return `Reason: ${p.reason || ''}`;
+  if (msg.type === 'task_plan') return p.plan || '';
+  if (msg.type === 'aggregate_result') return p.summary || '';
+  if (msg.type === 'tool_call') return `${p.name || msg.params?.name || ''} · ${JSON.stringify(p.arguments || msg.params?.arguments || {}).substring(0, 60)}`;
+  if (msg.type === 'tool_result') {
+    const c = msg.result?.content?.[0]?.text || '';
+    return c.substring(0, 80);
+  }
+  return JSON.stringify(p).substring(0, 80);
+}
+
+function updateMetrics() {
+  document.getElementById('metricMessages').textContent = loggedMessages.length;
+  document.getElementById('metricAgents').textContent = getActiveAgents().length;
+  document.getElementById('metricTools').textContent = toolCallCounter;
+  document.getElementById('metricTokens').textContent = totalTokens > 999 ? (totalTokens/1000).toFixed(1)+'k' : totalTokens;
+}
+
+// ---- Inspector ----
+function showInspector(item) {
+  const content = document.getElementById('inspectorContent');
+  content.innerHTML = '';
+
+  if (item.type === 'message') {
+    const msg = item.data;
+    const isA2A = msg.protocol === 'A2A';
+
+    content.innerHTML = `
+      <div class="inspect-section">
+        <div class="inspect-section-title">Message Info</div>
+        <div class="inspect-field"><span class="inspect-key">id</span><span class="inspect-val highlight">${msg.id}</span></div>
+        <div class="inspect-field"><span class="inspect-key">protocol</span><span class="inspect-val" style="color:${isA2A ? 'var(--a2a-color)' : 'var(--mcp-color)'}">${msg.protocol}</span></div>
+        <div class="inspect-field"><span class="inspect-key">type</span><span class="inspect-val">${msg.type}</span></div>
+        <div class="inspect-field"><span class="inspect-key">from</span><span class="inspect-val">${msg.from}</span></div>
+        <div class="inspect-field"><span class="inspect-key">to</span><span class="inspect-val">${msg.to}</span></div>
+        <div class="inspect-field"><span class="inspect-key">timestamp</span><span class="inspect-val">${msg.timestamp?.substring(11,19) || ''}</span></div>
+      </div>
+      <div class="inspect-section">
+        <div class="inspect-section-title">Payload</div>
+        <pre class="inspect-json">${syntaxHighlight(JSON.stringify(msg.payload || msg.params || msg.result || {}, null, 2))}</pre>
+      </div>
+      ${msg.type === 'task_result' ? `
+      <div class="inspect-section">
+        <div class="inspect-section-title">Performance</div>
+        <div class="inspect-field"><span class="inspect-key">tokens_used</span><span class="inspect-val highlight">${msg.payload?.tokens_used || 0}</span></div>
+        <div class="inspect-field"><span class="inspect-key">tool_calls</span><span class="inspect-val">${msg.payload?.tool_calls_made || 0}</span></div>
+        <div class="inspect-field"><span class="inspect-key">confidence</span><span class="inspect-val">${msg.payload?.result?.confidence || 'N/A'}</span></div>
+      </div>` : ''}
+    `;
+  } else if (item.type === 'agent') {
+    const agent = item.data;
+    content.innerHTML = `
+      <div class="inspect-section">
+        <div class="inspect-section-title">Agent Details</div>
+        <div class="inspect-field"><span class="inspect-key">id</span><span class="inspect-val highlight">${agent.id}</span></div>
+        <div class="inspect-field"><span class="inspect-key">name</span><span class="inspect-val">${agent.name}</span></div>
+        <div class="inspect-field"><span class="inspect-key">role</span><span class="inspect-val" style="color:var(--${agent.role === 'orchestrator' ? 'orch' : 'worker'}-color)">${agent.role}</span></div>
+        <div class="inspect-field"><span class="inspect-key">status</span><span class="inspect-val" style="color:${agent.active ? 'var(--accent4)' : 'var(--text3)'}">${agent.active ? 'active' : 'inactive'}</span></div>
+      </div>
+      <div class="inspect-section">
+        <div class="inspect-section-title">Capabilities</div>
+        <div style="display:flex;flex-wrap:wrap;gap:0.3rem">
+          ${agent.capabilities.map(c => `<span class="tag">${c}</span>`).join('')}
+        </div>
+      </div>
+      <div class="inspect-section">
+        <div class="inspect-section-title">A2A Card</div>
+        <pre class="inspect-json">${syntaxHighlight(JSON.stringify({
+          id: agent.id,
+          name: agent.name,
+          role: agent.role,
+          capabilities: agent.capabilities,
+          protocol: 'A2A/1.0',
+          endpoint: `https://agents.example.com/${agent.id}`,
+        }, null, 2))}</pre>
+      </div>
+    `;
+  } else if (item.type === 'tool_test') {
+    const tool = item.data;
+    const fakeCall = buildMCPToolCall('test_agent', 'test_task', tool.name, tool.schema);
+    content.innerHTML = `
+      <div class="inspect-section">
+        <div class="inspect-section-title">Tool Test Call</div>
+        <pre class="inspect-json">${syntaxHighlight(JSON.stringify(fakeCall, null, 2))}</pre>
+      </div>
+      <div class="inspect-section">
+        <div class="inspect-section-title">Mock Response</div>
+        <pre class="inspect-json">${syntaxHighlight(JSON.stringify({
+          jsonrpc: '2.0',
+          id: fakeCall.rpc_id,
+          result: {
+            content: [{ type: 'text', text: `Mock result from ${tool.name}` }],
+            isError: false,
+            meta: { latency_ms: 214, source: `${tool.name}_mcp_v1` },
+          },
+        }, null, 2))}</pre>
+      </div>
+    `;
+  }
+}
+
+function syntaxHighlight(json) {
+  return json
+    .replace(/("[\w]+")(?=\s*:)/g, '<span class="json-key">$1</span>')
+    .replace(/: (".*?")/g, ': <span class="json-string">$1</span>')
+    .replace(/: (\d+\.?\d*)/g, ': <span class="json-number">$1</span>')
+    .replace(/: (true|false)/g, ': <span class="json-bool">$1</span>')
+    .replace(/: (null)/g, ': <span class="json-null">$1</span>');
+}
+
+// ---- Run Workflow ----
+document.getElementById('runBtn')?.addEventListener('click', startWorkflow);
+document.getElementById('taskInput')?.addEventListener('keydown', e => {
+  if (e.key === 'Enter') startWorkflow();
+});
+
+document.querySelectorAll('.preset-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.getElementById('taskInput').value = btn.dataset.task;
+    startWorkflow();
+  });
+});
+
+document.getElementById('clearBus')?.addEventListener('click', () => {
+  loggedMessages.length = 0;
+  msgCounter = 0;
+  toolCallCounter = 0;
+  totalTokens = 0;
+  const log = document.getElementById('messageLog');
+  log.innerHTML = '<div class="log-empty">Start a workflow to see A2A messages</div>';
+  document.getElementById('inspectorContent').innerHTML = `
+    <div class="inspector-empty">
+      <span class="inspector-icon">◈</span>
+      <p>Click a message or agent node to inspect</p>
+    </div>
+  `;
+  updateMetrics();
+  renderNetworkNodes();
+});
+
+async function startWorkflow() {
+  if (isRunning) return;
+  const task = document.getElementById('taskInput').value.trim();
+  if (!task) return;
+
+  isRunning = true;
+  const runBtn = document.getElementById('runBtn');
+  runBtn.disabled = true;
+  runBtn.innerHTML = '<span class="run-icon">⏳</span> Running...';
+
+  try {
+    await runWorkflow(task, (msg, err) => {
+      if (err) {
+        const log = document.getElementById('messageLog');
+        log.innerHTML += `<div class="log-empty" style="color:var(--accent3)">${err}</div>`;
+        return;
+      }
+      addLogMessage(msg);
+    });
+  } finally {
+    isRunning = false;
+    runBtn.disabled = false;
+    runBtn.innerHTML = '<span class="run-icon">▶</span> Run';
+  }
+}
+
+// ---- Init ----
+function init() {
+  renderAgentsGrid();
+  renderToolsGrid();
+  setTimeout(() => renderNetworkNodes(), 100);
+  updateMetrics();
+}
+
+init();
+
+</script>
+</body>
+</html>
